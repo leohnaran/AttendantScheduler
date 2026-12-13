@@ -2,12 +2,12 @@ name: Build/Release Electron App
 
 on:
   push:
-    branches:
-      - main
+    tags:
+      - 'v*'
   workflow_dispatch: # Allows you to run this manually from the GitHub "Actions" tab
 
 permissions:
-  contents: write # Required for creating releases and uploading assets
+  contents: read
 
 jobs:
   build:
@@ -29,7 +29,13 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Run unit tests
+        run: npx vitest run
 
       - name: Build and Package Electron App
         # This will run the build script from your package.json
@@ -60,6 +66,8 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Check out Git repository
         uses: actions/checkout@v4

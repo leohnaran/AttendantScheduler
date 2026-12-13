@@ -1,4 +1,3 @@
-import React from 'react'
 import { t } from '../i18n/translations'
 import { getAssignId, parseAssignmentKey } from '../utils/helpers'
 import { TOTAL_PROGRAM_MINUTES } from '../utils/constants'
@@ -53,7 +52,7 @@ export default function StatsView({
                 : t('grid_all_day', language)
 
             if (pos.type !== 'auditorium') {
-              if (shift) minutesAway += shift.minutes
+              if (shift) minutesAway += shift.minutes ?? 0
             }
             
             // Add primary position

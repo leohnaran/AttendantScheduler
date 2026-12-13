@@ -1,14 +1,14 @@
 // @ts-ignore
 import { t } from '../i18n/translations.js'
-import { Person, Position, Area, Tag, Shift } from '../types/models'
+import { Person, Position, Area, Tag, Shift, AssignmentValue } from '../types/models'
 
-export const getAssignId = (val: any): number | null => {
+export const getAssignId = (val: AssignmentValue): number | null => {
   if (!val) return null
-  if (typeof val === 'object') return parseInt(val.id)
-  return parseInt(val)
+  if (typeof val === 'object') return parseInt(String(val.id), 10)
+  return parseInt(String(val), 10)
 }
 
-export const isAutoAssigned = (val: any): boolean => {
+export const isAutoAssigned = (val: AssignmentValue): boolean => {
   if (val && typeof val === 'object') return val.isAuto === true
   return false
 }
@@ -41,6 +41,10 @@ export const getHeatBg = (count: number): string => {
   return 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400'
 }
 
+/**
+ * Generates a random integer in [0, max) for non-cryptographic scheduling shuffles.
+ * Uses Web Crypto when available and falls back to Math.random() otherwise.
+ */
 export const getRandomInt = (max: number): number => {
   if (typeof window !== 'undefined' && window.crypto) {
     const randomBuffer = new Uint32Array(1)

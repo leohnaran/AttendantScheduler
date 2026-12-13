@@ -1,6 +1,6 @@
-import ExcelJS from 'exceljs';
+import ExcelJS, { Worksheet, Cell } from 'exceljs';
 import { saveAs } from 'file-saver';
-import { getAssignId } from './helpers';
+import { getAssignId, parseAssignmentKey } from './helpers';
 import { Person, Assignment, Area, Position, Shift } from '../types/models';
 
 interface ExportToExcelProps {
@@ -21,11 +21,11 @@ interface ExportLookup {
 
 
 function setupScheduleSheet(
-  sheet: any, 
-  areas: Area[], 
-  positions: Position[], 
-  shifts: Shift[], 
-  assignments: Record<string, Assignment | null>, 
+  sheet: Worksheet,
+  areas: Area[],
+  positionsByArea: Map<string, Position[]>,
+  shifts: Shift[],
+  assignments: Record<string, Assignment | null>,
   personnelMap: Map<number, Person>
 ) {
   const headerRow = ['Position', ...shifts.map((s) => s.label)];
@@ -44,7 +44,7 @@ function setupScheduleSheet(
     areaRow.getCell(1).font = { bold: true, color: { argb: 'FF' + textColor.toUpperCase() } };
     areaRow.getCell(1).alignment = { horizontal: 'center' };
 
-    positions.filter((p) => p.areaId === area.id).forEach((pos) => {
+    (positionsByArea.get(area.id) || []).forEach((pos) => {
       if (pos.isMirror) return;
       const rowData: string[] = [pos.name];
       if (pos.type === 'auditorium') {
@@ -63,13 +63,13 @@ function setupScheduleSheet(
         row.getCell(2).alignment = { horizontal: 'center' };
         row.getCell(2).font = { italic: true, bold: true };
       }
-      row.eachCell((c: any) => { c.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } }; });
+      row.eachCell((c: Cell) => { c.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } }; });
     });
   });
 }
 
 function setupByPositionSheet(
-  sheet: any, 
+  sheet: Worksheet, 
   positions: Position[], 
   shifts: Shift[], 
   assignments: Record<string, Assignment | null>, 
@@ -99,22 +99,7 @@ function setupByPositionSheet(
 }
 
 function setupByVolunteerSheet(
-  sheet: any, 
-  personnel: Person[], 
-  lookup: ExportLookup
-) {
-  const shifts = Array.from(lookup.positionsMap.values()).reduce((acc, p) => {
-      // Small hack to get shifts from lookups if not passed
-      return acc;
-  }, [] as Shift[]); // Actually let's just use the lookup or fix the signature
-  
-  // Refined signature to avoid gettingacc
-  console.log(shifts);
-}
-
-// Rewriting to be simpler and avoid the shift param issues
-function setupByVolunteerSheetFixed(
-  sheet: any, 
+  sheet: Worksheet, 
   personnel: Person[], 
   lookup: ExportLookup,
   shifts: Shift[]
@@ -165,7 +150,6 @@ function setupByVolunteerSheetFixed(
   });
 }
 
-// Updating the main call to use the fixed one
 export async function exportToExcel({
   personnel,
   assignments,
@@ -188,23 +172,28 @@ export async function exportToExcel({
     const pId = getAssignId(assignments[k]);
     if (!pId) return;
 
-    if (k.includes('_')) {
-      const parts = k.split('_');
-      const shiftId = parts.pop()!;
-      const posId = parts.join('_');
+    const { posId, shiftId } = parseAssignmentKey(k, shifts);
+    if (shiftId !== 'all') {
       if (!lookup.personAssignments.has(pId)) {
         lookup.personAssignments.set(pId, new Map<string, string>());
       }
       lookup.personAssignments.get(pId)!.set(shiftId, posId);
     } else {
-      lookup.personAuditorium.set(pId, k);
+      lookup.personAuditorium.set(pId, posId);
     }
   });
 
-  setupScheduleSheet(workbook.addWorksheet('Full Schedule'), areas, positions, shifts, assignments, personnelMap);
+  const positionsByArea = new Map<string, Position[]>();
+  positions.forEach((p) => {
+    const list = positionsByArea.get(p.areaId) || [];
+    list.push(p);
+    positionsByArea.set(p.areaId, list);
+  });
+
+  setupScheduleSheet(workbook.addWorksheet('Full Schedule'), areas, positionsByArea, shifts, assignments, personnelMap);
   setupByPositionSheet(workbook.addWorksheet('Assignments by Position'), positions, shifts, assignments, personnelMap);
-  setupByVolunteerSheetFixed(workbook.addWorksheet('Assignments by Volunteer'), personnel, lookup, shifts);
-  setupKeyManReportsSheet(workbook.addWorksheet('Key Man Reports'), personnel, positions, shifts, assignments, areas, lookup);
+  setupByVolunteerSheet(workbook.addWorksheet('Assignments by Volunteer'), personnel, lookup, shifts);
+  setupKeyManReportsSheet(workbook.addWorksheet('Key Man Reports'), personnel, positions, positionsByArea, shifts, assignments, areas, lookup);
 
   const buffer = await workbook.xlsx.writeBuffer();
   const blob = new Blob([buffer as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
@@ -212,14 +201,17 @@ export async function exportToExcel({
 }
 
 function setupKeyManReportsSheet(
-  sheet: any, 
-  personnel: Person[], 
-  positions: Position[], 
-  shifts: Shift[], 
-  assignments: Record<string, Assignment | null>, 
-  areas: Area[], 
+  sheet: Worksheet,
+  personnel: Person[],
+  positions: Position[],
+  positionsByArea: Map<string, Position[]>,
+  shifts: Shift[],
+  assignments: Record<string, Assignment | null>,
+  areas: Area[],
   lookup: ExportLookup
 ) {
+  const areasMap = new Map<string, Area>(areas.map((a) => [a.id, a]));
+  const shiftsMap = new Map<string, Shift>(shifts.map((s) => [s.id, s]));
   sheet.getColumn(1).width = 25;
   sheet.getColumn(2).width = 30;
   sheet.getColumn(3).width = 30;
@@ -235,7 +227,7 @@ function setupKeyManReportsSheet(
     title.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E40AF' } };
 
     const directTitle = sheet.addRow(['DIRECT TEAM ASSIGNMENTS']);
-    directTitle.eachCell((c: any) => { c.font = { bold: true }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF3F4F6' } }; });
+    directTitle.eachCell((c: Cell) => { c.font = { bold: true }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF3F4F6' } }; });
     sheet.mergeCells(directTitle.number, 1, directTitle.number, 5);
 
     sheet.addRow(['Brother', ...shifts.map(s => s.label)]).font = { bold: true, size: 10 };
@@ -266,18 +258,18 @@ function setupKeyManReportsSheet(
 
     if (myOversight.length > 0) {
       const oversightTitle = sheet.addRow(['AREAS OF OVERSIGHT']);
-      oversightTitle.eachCell((c: any) => { c.font = { bold: true }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF3F4F6' } }; });
+      oversightTitle.eachCell((c: Cell) => { c.font = { bold: true }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF3F4F6' } }; });
       sheet.mergeCells(oversightTitle.number, 1, oversightTitle.number, 5);
       
       myOversight.forEach(ov => {
-        const area = areas.find(a => a.id === ov.pos.areaId);
-        const shiftLabel = ov.shiftId === 'all' ? 'Full Day' : shifts.find(s => s.id === ov.shiftId)?.label;
+        const area = areasMap.get(ov.pos.areaId);
+        const shiftLabel = ov.shiftId === 'all' ? 'Full Day' : shiftsMap.get(ov.shiftId)?.label;
         const oversightRow = sheet.addRow([`${area?.name} (${shiftLabel}) - Your Post: ${ov.pos.name}`]);
         oversightRow.font = { italic: true, bold: true };
         sheet.mergeCells(oversightRow.number, 1, oversightRow.number, 5);
         
         sheet.addRow(['Post', 'Brother', 'Oversight']).font = { bold: true };
-        positions.filter(p => p.areaId === area?.id && (ov.shiftId === 'all' ? p.type === 'auditorium' : p.type === 'rotational')).forEach(p => {
+        (area ? positionsByArea.get(area.id) || [] : []).filter(p => (ov.shiftId === 'all' ? p.type === 'auditorium' : p.type === 'rotational')).forEach(p => {
           const aKey = ov.shiftId === 'all' ? p.id : `${p.id}_${ov.shiftId}`;
           const pId = getAssignId(assignments[aKey]);
           const person = pId ? lookup.personnelMap.get(pId) : undefined;

@@ -1,3 +1,7 @@
+import type { AppState } from '../store/useAppStore';
+
+export type PersistedScheduleData = Partial<AppState> | Record<string, unknown>;
+
 const DB_NAME = 'AttendantSchedulerDB';
 const STORE_NAME = 'ScheduleData';
 const DATA_KEY = 'current_schedule';
@@ -21,9 +25,8 @@ function openDB(): Promise<IDBDatabase> {
 
 /**
  * Saves the entire schedule state to IndexedDB.
- * @param {any} data 
  */
-export async function saveToDatabase(data: any): Promise<void> {
+export async function saveToDatabase(data: PersistedScheduleData | null | undefined): Promise<void> {
   if (!data) return;
   try {
     const db = await openDB();
@@ -41,7 +44,7 @@ export async function saveToDatabase(data: any): Promise<void> {
 /**
  * Loads the schedule state from IndexedDB.
  */
-export async function loadFromDatabase(): Promise<any> {
+export async function loadFromDatabase(): Promise<PersistedScheduleData | null | undefined> {
   try {
     const db = await openDB();
     return new Promise((resolve, reject) => {
@@ -60,11 +63,15 @@ export async function loadFromDatabase(): Promise<any> {
  * Clears the database (Reset).
  */
 export async function clearDatabase(): Promise<void> {
-    try {
-        const db = await openDB();
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).delete(DATA_KEY);
-    } catch (err) {
-        console.error('Database clear failed:', err);
-    }
+  try {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(DATA_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (err) {
+    console.error('Database clear failed:', err);
+  }
 }

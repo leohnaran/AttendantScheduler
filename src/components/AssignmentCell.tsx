@@ -1,11 +1,7 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { t } from '../i18n/translations'
-import {
-  getHeatColor,
-  getHeatBg,
-  checkQualification,
-} from '../utils/helpers'
+import { checkQualification } from '../utils/helpers'
 import SearchableSelect from './SearchableSelect'
 import { Person, Position, Assignment, Area, Tag } from '../types/models'
 
@@ -112,14 +108,11 @@ export default function AssignmentCell({
     // Determine effective restriction (Inheritance: Pos > Legacy > Area)
     const area = areasMap.get(pos.areaId)
     let limitType = pos.limitType
-    let limitValue = pos.limitValue
     if (!limitType && pos.teamKeyManId) {
       limitType = 'keyman'
-      limitValue = pos.teamKeyManId
     }
     if (!limitType && area && area.limitType) {
       limitType = area.limitType
-      limitValue = area.limitValue
     }
 
     // Create a list of ALL personnel, but mark if they are recommended or not
@@ -145,18 +138,18 @@ export default function AssignmentCell({
     })
 
     if (assignedId && !assignedPerson) {
-      const unknownPerson = {
+      const unknownPerson: Person & { qualified: boolean; reason: string | null } = {
         id: assignedId,
         name: 'Unknown (Removed)',
         qualified: false,
         reason: 'Brother not found in roster',
       }
-      return [unknownPerson as any, ...candidates]
+      return [unknownPerson, ...candidates]
     }
 
     if (assignedPerson && !candidates.find((c) => c.id === assignedPerson.id)) {
       // Ensure current assignment is in list even if logic changes
-      return [assignedPerson as any, ...candidates]
+      return [{ ...assignedPerson, qualified: false, reason: null }, ...candidates]
     }
     return candidates
   }, [personnel, pos, shiftId, areas, tags, assignedId, assignedPerson])
@@ -203,7 +196,7 @@ export default function AssignmentCell({
         <div className="relative w-full">
           <SearchableSelect
             value={assignedId || ''}
-            onChange={(val: string) => onAssign(assignmentKey, val)}
+            onChange={(val: string | number) => onAssign(assignmentKey, String(val))}
             options={filteredCandidates}
             placeholder={t('grid_unassigned', language)}
             conflictMsg={conflictMsg}

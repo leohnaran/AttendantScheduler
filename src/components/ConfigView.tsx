@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useMemo, ChangeEvent } from 'react'
+import { useState, useEffect, useMemo, ChangeEvent } from 'react'
 import toast from 'react-hot-toast'
 import { t } from '../i18n/translations'
 import RulesView from './RulesView'
 import { useConfirm } from '../hooks/useConfirm'
-import { useAppStore, Blueprint } from '../store/useAppStore'
-import { Area, Shift, Position, Person, Tag, RuleOptions } from '../types/models'
+import { useAppStore, Blueprint, AppState } from '../store/useAppStore'
+import { Area, Shift, Position, RuleOptions } from '../types/models'
 
 interface ConfigViewProps {
   language: string;
@@ -57,7 +57,7 @@ export default function ConfigView({ language }: ConfigViewProps) {
   const setBlueprints = (val: Blueprint[] | ((prev: Blueprint[]) => Blueprint[])) => 
     updateState({ blueprints: typeof val === 'function' ? val(blueprints) : val })
 
-  const onConfigUpdate = (updates: Partial<any>) => updateState(updates)
+  const onConfigUpdate = (updates: Partial<AppState>) => updateState(updates)
   const [activeTab, setActiveTab] = useState('areas')
 
   const handleExportBlueprint = (blueprint: Blueprint) => {
@@ -70,8 +70,8 @@ export default function ConfigView({ language }: ConfigViewProps) {
       a.download = `${blueprint.name.replace(/\s+/g, '_')}.assemblyhall`;
       a.click();
       window.URL.revokeObjectURL(url);
-    } catch (err: any) {
-      toast.error("Export failed: " + err.message);
+    } catch (err: unknown) {
+      toast.error("Export failed: " + (err instanceof Error ? err.message : String(err)));
     }
   }
 
@@ -91,8 +91,8 @@ export default function ConfigView({ language }: ConfigViewProps) {
         blueprint.id = "bp_" + Date.now();
         setBlueprints([...blueprints, blueprint]);
         toast.success(`Blueprint "${blueprint.name}" imported successfully!`);
-      } catch (err: any) {
-        toast.error("Import failed: " + err.message);
+      } catch (err: unknown) {
+        toast.error("Import failed: " + (err instanceof Error ? err.message : String(err)));
       }
     };
     reader.readAsText(file);
@@ -319,17 +319,30 @@ export default function ConfigView({ language }: ConfigViewProps) {
   }
 
   // --- BLUEPRINT ACTIONS ---
+  const [showBlueprintModal, setShowBlueprintModal] = useState(false)
+  const [blueprintName, setBlueprintName] = useState('')
+
   const saveBlueprint = () => {
-    const name = prompt('Enter a name for this blueprint:')
-    if (!name) return
+    setBlueprintName('')
+    setShowBlueprintModal(true)
+  }
+
+  const confirmSaveBlueprint = () => {
+    const trimmedName = blueprintName.trim()
+    if (!trimmedName) {
+      toast.error('Please enter a name for this blueprint.')
+      return
+    }
     const newBp: Blueprint = {
       id: 'bp_' + Date.now(),
-      name,
+      name: trimmedName,
       areas,
       positions,
       shifts,
     }
     setBlueprints([...blueprints, newBp])
+    setShowBlueprintModal(false)
+    setBlueprintName('')
 
     // Automatically trigger unprotected download
     try {
@@ -338,10 +351,10 @@ export default function ConfigView({ language }: ConfigViewProps) {
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `${name.replace(/\s+/g, '_')}.assemblyhall`
+      a.download = `${trimmedName.replace(/\s+/g, '_')}.assemblyhall`
       a.click()
       window.URL.revokeObjectURL(url)
-      toast.success(`Blueprint "${name}" saved and downloaded!`)
+      toast.success(`Blueprint "${trimmedName}" saved and downloaded!`)
     } catch (err) {
       console.error('Auto-download failed', err)
     }
@@ -1152,6 +1165,60 @@ export default function ConfigView({ language }: ConfigViewProps) {
 
       {activeTab === 'rules' && (
         <RulesView rules={rules} setRules={setRules} language={language} />
+      )}
+
+      {showBlueprintModal && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[200] p-4 animate-in fade-in duration-200"
+          onClick={() => setShowBlueprintModal(false)}
+        >
+          <div
+            className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-gray-200 dark:border-slate-800 animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 flex items-center justify-center text-lg">
+                  <i className="fa fa-layer-group"></i>
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+                  {t('btn_save_blueprint', language)}
+                </h3>
+              </div>
+              <label className="block text-sm text-gray-600 dark:text-gray-300 mb-2">
+                Enter a name for this blueprint:
+              </label>
+              <input
+                type="text"
+                autoFocus
+                value={blueprintName}
+                onChange={(e) => setBlueprintName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') confirmSaveBlueprint()
+                  if (e.key === 'Escape') setShowBlueprintModal(false)
+                }}
+                placeholder="e.g. Assembly Hall Main Layout"
+                className="w-full border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+              />
+            </div>
+            <div className="p-4 bg-gray-50 dark:bg-slate-800/50 border-t border-gray-100 dark:border-slate-800 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setShowBlueprintModal(false)}
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-200/70 dark:hover:bg-slate-700 transition-colors"
+              >
+                {t('btn_cancel', language)}
+              </button>
+              <button
+                type="button"
+                onClick={confirmSaveBlueprint}
+                className="px-5 py-2 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm"
+              >
+                {t('btn_save_blueprint', language)}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

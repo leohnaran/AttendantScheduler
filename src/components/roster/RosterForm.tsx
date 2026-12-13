@@ -4,7 +4,7 @@ import { RosterFormData, Area, Shift, Person } from '../../types/models'
 
 interface RosterFormProps {
   formData: RosterFormData;
-  setFormData: React.Dispatch<React.SetStateAction<RosterFormData>> | ((val: any) => void);
+  setFormData: React.Dispatch<React.SetStateAction<RosterFormData>>;
   uniqueCongregations: string[];
   areas: Area[];
   shifts: Shift[];
@@ -28,16 +28,11 @@ export default function RosterForm({
   language,
 }: RosterFormProps) {
   const handleCapChange = (cap: string, checked: boolean) => {
-    if (typeof setFormData === 'function' && !(setFormData instanceof Function)) {
-        // Handle the case where setFormData is the custom setter from RosterView
-       (setFormData as any)((prev: RosterFormData) => ({ ...prev, caps: { ...prev.caps, [cap]: checked } }))
-    } else {
-       (setFormData as any)((prev: RosterFormData) => ({ ...prev, caps: { ...prev.caps, [cap]: checked } }))
-    }
+    setFormData((prev) => ({ ...prev, caps: { ...prev.caps, [cap]: checked } }))
   }
 
   const handleUnavailableChange = (shiftId: string, checked: boolean) => {
-    (setFormData as any)((prev: RosterFormData) => {
+    setFormData((prev) => {
       const newUnavailable = checked
         ? [...(prev.unavailable || []), shiftId]
         : (prev.unavailable || []).filter((id) => id !== shiftId)
@@ -88,7 +83,7 @@ export default function RosterForm({
             type="text"
             value={formData.name}
             onChange={(e) =>
-              (setFormData as any)({ ...formData, name: e.target.value })
+              setFormData({ ...formData, name: e.target.value })
             }
             className="border border-gray-300 p-2.5 rounded-xl w-48 bg-white text-gray-900 focus:ring-2 focus:ring-blue-100 outline-none transition-all shadow-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white dark:focus:ring-blue-800"
             placeholder="Full Name"
@@ -103,7 +98,7 @@ export default function RosterForm({
             list="congregation-list"
             value={formData.congregation}
             onChange={(e) =>
-              (setFormData as any)({ ...formData, congregation: e.target.value })
+              setFormData({ ...formData, congregation: e.target.value })
             }
             className="border border-gray-300 p-2.5 rounded-xl w-32 bg-white text-gray-900 focus:ring-2 focus:ring-blue-100 outline-none transition-all shadow-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white dark:focus:ring-blue-800"
             placeholder="Congregation"
@@ -121,7 +116,7 @@ export default function RosterForm({
           <select
             value={formData.role}
             onChange={(e) =>
-              (setFormData as any)({ ...formData, role: e.target.value })
+              setFormData({ ...formData, role: e.target.value })
             }
             className="border border-gray-300 p-2.5 rounded-xl w-32 bg-white text-gray-900 focus:ring-2 focus:ring-blue-100 outline-none transition-all shadow-sm cursor-pointer dark:bg-slate-700 dark:border-slate-600 dark:text-white dark:focus:ring-blue-800"
           >
@@ -137,7 +132,7 @@ export default function RosterForm({
           <select
             value={formData.keyManId}
             onChange={(e) =>
-              (setFormData as any)({ ...formData, keyManId: e.target.value })
+              setFormData({ ...formData, keyManId: e.target.value })
             }
             className="border border-gray-300 p-2.5 rounded-xl w-48 bg-white text-gray-900 focus:ring-2 focus:ring-blue-100 outline-none transition-all shadow-sm cursor-pointer dark:bg-slate-700 dark:border-slate-600 dark:text-white dark:focus:ring-blue-800"
             disabled={personnel.length === 0}
@@ -180,9 +175,9 @@ export default function RosterForm({
                 onChange={(e) => {
                   const isChecked = e.target.checked;
                   if (isChecked) {
-                    (setFormData as any)({ ...formData, unavailable: ['all_day', ...shifts.map(s => s.id)] });
+                    setFormData({ ...formData, unavailable: ['all_day', ...shifts.map(s => s.id)] });
                   } else {
-                    (setFormData as any)({ ...formData, unavailable: [] });
+                    setFormData({ ...formData, unavailable: [] });
                   }
                 }}
                 className="mr-2 w-4 h-4 text-red-600 rounded border-gray-300 focus:ring-red-200 dark:border-slate-600 dark:bg-slate-700"

@@ -10,7 +10,7 @@ interface Step {
   title: string;
   icon: string;
   color: string;
-  content: string | React.ReactNode;
+  content: React.ReactNode;
 }
 
 export default function QuickStartModal({ onClose, language }: QuickStartModalProps) {
@@ -42,29 +42,41 @@ export default function QuickStartModal({ onClose, language }: QuickStartModalPr
       title: t('wizard_step1', language),
       icon: 'fa-cog',
       color: 'text-gray-600',
-      content:
-        'Go to the <b>Config</b> tab to customize your Departments (Areas), Time Slots (Shifts), and specific Posts (Positions). We\'ve started you off with a standard template.',
+      content: (
+        <>
+          Go to the <b>Config</b> tab to customize your Departments (Areas), Time Slots (Shifts), and specific Posts (Positions). We&apos;ve started you off with a standard template.
+        </>
+      ),
     },
     {
       title: t('wizard_step2', language),
       icon: 'fa-users',
       color: 'text-purple-600',
-      content:
-        'Go to the <b>Roster</b> tab. You can manually add brothers or use the <b>Import CSV</b> button for bulk entry. Drag and drop names to assign them to Key Man teams.',
+      content: (
+        <>
+          Go to the <b>Roster</b> tab. You can manually add brothers or use the <b>Import CSV</b> button for bulk entry. Drag and drop names to assign them to Key Man teams.
+        </>
+      ),
     },
     {
       title: t('wizard_step3', language),
       icon: 'fa-calendar-alt',
       color: 'text-green-600',
-      content:
-        'Head to the <b>Schedule</b> tab. Use <b>Auto-Fill</b> to automatically fill empty slots based on qualifications and fairness. You can also click any cell to manually assign.',
+      content: (
+        <>
+          Head to the <b>Schedule</b> tab. Use <b>Auto-Fill</b> to automatically fill empty slots based on qualifications and fairness. You can also click any cell to manually assign.
+        </>
+      ),
     },
     {
       title: '4. Review & Print',
       icon: 'fa-print',
       color: 'text-red-600',
-      content:
-        'Check the <b>Time Stats</b> tab to ensure workload balance. Then use <b>Slips</b> to print individual assignment slips for every volunteer.',
+      content: (
+        <>
+          Check the <b>Time Stats</b> tab to ensure workload balance. Then use <b>Slips</b> to print individual assignment slips for every volunteer.
+        </>
+      ),
     },
   ]
 
@@ -95,11 +107,7 @@ export default function QuickStartModal({ onClose, language }: QuickStartModalPr
         </div>
         <div className="p-8">
           <div className="text-gray-600 text-lg leading-relaxed mb-8 dark:text-slate-300">
-            {typeof current.content === 'string' ? (
-              <div dangerouslySetInnerHTML={{ __html: current.content }} />
-            ) : (
-              current.content
-            )}
+            {current.content}
           </div>
 
           <div className="flex justify-between items-center">

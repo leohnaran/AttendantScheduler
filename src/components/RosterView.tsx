@@ -1,4 +1,4 @@
-import React, { useState, useMemo, ChangeEvent } from 'react'
+import { useState, useMemo, ChangeEvent } from 'react'
 import toast from 'react-hot-toast'
 import { t } from '../i18n/translations'
 import { getLastName, parseCSV, getAssignId } from '../utils/helpers'
@@ -10,7 +10,7 @@ import EmptyRoster from './roster/EmptyRoster'
 import RosterTable from './roster/RosterTable'
 import { useAppStore } from '../store/useAppStore'
 import { DndContext, closestCenter, DragEndEvent } from '@dnd-kit/core'
-import { Person, RosterFormData, Area, Shift, Tag, Assignment } from '../types/models'
+import { Person, RosterFormData, Assignment } from '../types/models'
 
 interface RosterViewProps {
   onMerge: (sourceId: number, targetId: number) => void;
@@ -393,7 +393,7 @@ export default function RosterView({ onMerge, language }: RosterViewProps) {
   const keyMen = personnel.filter((p) => p.caps && p.caps.includes('keyman'))
   keyMen.sort((a, b) => getLastName(a.name).localeCompare(getLastName(b.name)))
 
-  const groups = keyMen.map((km) => {
+  const groups: Array<{ keyMan: Person | null; members: Person[] }> = keyMen.map((km) => {
     const members = personnel.filter((p) => p.keyManId === km.id)
     members.sort((a, b) =>
       getLastName(a.name).localeCompare(getLastName(b.name)),

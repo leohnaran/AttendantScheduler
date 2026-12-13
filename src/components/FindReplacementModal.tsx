@@ -1,29 +1,41 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { t } from '../i18n/translations'
 import { getAssignId, checkQualification } from '../utils/helpers'
 import { Person, Assignment, Area, Position, Shift, Tag } from '../types/models'
 
+export interface DominoSwapData {
+  replacementId: number;
+  replacementName: string;
+  pos: Position;
+  shiftId: string;
+}
+
+export interface ReplacementSlot {
+  pos: Position;
+  shiftId: string;
+}
+
 interface FindReplacementModalProps {
-  slot: { pos: Position; shiftId: string } | null;
+  slot: ReplacementSlot | null;
   personnel: Person[];
   assignments: Record<string, Assignment | null>;
   areas: Area[];
   positions: Position[];
   shifts: Shift[];
   tags: Tag[];
-  onAssign: (pos: Position, shiftId: string, personId: number, isDominoSwap?: boolean, dominoData?: any) => void;
+  onAssign: (pos: Position, shiftId: string, personId: number, isDominoSwap?: boolean, dominoData?: DominoSwapData | null) => void;
   onClose: () => void;
   language: string;
 }
 
 interface Candidate extends Person {
   qualified: boolean;
-  reason: string;
+  reason: string | null;
   isBusy: boolean;
   busyWhere: string | null;
   busySlot: { pos: Position; shiftId: string } | null;
   isDominoSwap?: boolean;
-  dominoData?: any;
+  dominoData?: DominoSwapData;
 }
 
 export default function FindReplacementModal({
@@ -186,7 +198,7 @@ export default function FindReplacementModal({
                       </div>
                     ) : p.isDominoSwap ? (
                       <div className="text-[10px] text-orange-600 bg-orange-50 px-2 py-1 rounded-lg border border-orange-100 font-bold dark:bg-orange-900/20 dark:border-orange-800 dark:text-orange-400">
-                        <i className="fa fa-exchange-alt mr-1"></i> Swap with {p.dominoData.replacementName} (to cover {p.busyWhere})
+                        <i className="fa fa-exchange-alt mr-1"></i> Swap with {p.dominoData?.replacementName} (to cover {p.busyWhere})
                       </div>
                     ) : p.isBusy ? (
                       <div className="text-[10px] text-yellow-600 bg-yellow-50 px-2 py-1 rounded-lg border border-yellow-100 font-bold dark:bg-yellow-900/20 dark:border-yellow-800 dark:text-yellow-400">

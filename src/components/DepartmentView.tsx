@@ -1,9 +1,8 @@
-import React, { useState, useMemo, useEffect } from 'react'
-import { t } from '../i18n/translations'
+import { useState, useMemo, useEffect } from 'react'
 import { getAssignId } from '../utils/helpers'
 import { useConfirm } from '../hooks/useConfirm'
 import { useAppStore } from '../store/useAppStore'
-import { Person, Area, Position, Shift, Assignment } from '../types/models'
+import { Person, Area, Position } from '../types/models'
 
 interface DepartmentViewProps {
   language: string;
@@ -22,7 +21,7 @@ interface TimeNote {
   note: string;
 }
 
-export default function DepartmentView({ language }: DepartmentViewProps) {
+export default function DepartmentView({ language: _language }: DepartmentViewProps) {
   const confirm = useConfirm()
   const personnel = useAppStore((state) => state.personnel) || []
   const assignments = useAppStore((state) => state.assignments) || {}

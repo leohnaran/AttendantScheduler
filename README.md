@@ -6,7 +6,7 @@ A powerful browser application designed to streamline the scheduling of attendan
 
 ## 🚀 Quick Start for Users
 
-1.  **Download** the `schedule.html` file from this repository.
+1.  **Download** the latest `schedule.html` (or desktop installer) from the [GitHub Releases](https://github.com/leohnaran/AttendantScheduler/releases) page.
 2.  **Open** the file in any modern web browser.
 3.  **Start Scheduling!** No installation or server is required.
 

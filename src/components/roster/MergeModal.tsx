@@ -1,4 +1,3 @@
-import React from 'react'
 import { Person } from '../../types/models'
 
 interface MergeModalProps {
