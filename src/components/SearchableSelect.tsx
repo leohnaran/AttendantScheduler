@@ -6,7 +6,7 @@ import { Person, Position, Assignment } from '../types/models'
 interface SearchableSelectProps {
   value: string | number;
   onChange: (val: string | number) => void;
-  options: (Person & { qualified?: boolean; reason?: string })[];
+  options: (Person & { qualified?: boolean; reason?: string | null })[];
   placeholder?: string;
   conflictMsg?: string | null;
   isWarning?: boolean;

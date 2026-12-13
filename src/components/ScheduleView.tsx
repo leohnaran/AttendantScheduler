@@ -36,6 +36,7 @@ export default function ScheduleView({ language }: ScheduleViewProps) {
   const onAutoFill = (newAssigns: Record<string, Assignment | null>, newLog: LogEntry[]) => updateState({ assignments: newAssigns, log: newLog })
   const areasMap = useMemo(() => new Map<string, Area>(areas.map(a => [a.id, a])), [areas]);
   const personnelMap = useMemo(() => new Map<number, Person>(personnel.map(p => [p.id, p])), [personnel]);
+  const positionsMap = useMemo(() => new Map<string, Position>(positions.map(p => [p.id, p])), [positions]);
 
   const [layoutMode, setLayoutMode] = useState<'grid' | 'mobile'>('grid')
   const [pendingAction, setPendingAction] = useState<{
@@ -206,7 +207,7 @@ export default function ScheduleView({ language }: ScheduleViewProps) {
   }
 
   const handleManualAssign = (posId: string, shiftId: string, personId: number | null) => {
-    const pos = positions.find((p) => p.id === posId)
+    const pos = positionsMap.get(posId)
     if (!pos) return
 
     const key = pos.type === 'auditorium' ? pos.id : `${pos.id}_${shiftId}`
@@ -287,13 +288,13 @@ export default function ScheduleView({ language }: ScheduleViewProps) {
       const overlap = shiftId === 'all' || existingShiftId === 'all' || shiftId === existingShiftId
 
       if (overlap) {
-        const otherPos = positions.find((p) => p.id === existingPosId)
+        const otherPos = positionsMap.get(existingPosId)
         const isReliefOverlap = (shiftId === 'all' && existingShiftId !== 'all') || (shiftId !== 'all' && existingShiftId === 'all');
 
         if (isReliefOverlap && rules.auditoriumRotationMode) {
           // Identify which shift's relief limit we are checking
           const targetRotShiftId = shiftId === 'all' ? existingShiftId : shiftId;
-          const targetAudPos = shiftId === 'all' ? pos : positions.find(p => p.id === existingPosId);
+          const targetAudPos = shiftId === 'all' ? pos : positionsMap.get(existingPosId);
 
           if (targetAudPos && targetAudPos.type === 'auditorium' && targetAudPos.section) {
             const sameSectionPositions = positions.filter(
@@ -473,7 +474,7 @@ export default function ScheduleView({ language }: ScheduleViewProps) {
       if (!pid) return
 
       const { posId, shiftId } = parseAssignmentKey(key, shifts)
-      const pos = positions.find((p) => p.id === posId)
+      const pos = positionsMap.get(posId)
       if (!pos) return
 
       const conflict = getConflict(pid, pos, shiftId, newAssignments)

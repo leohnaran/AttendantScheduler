@@ -102,7 +102,6 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, Error
 const APP_VERSION = `v${__APP_VERSION__}`
 
 export default function App() {
-  console.log(`Attendant Scheduler ${APP_VERSION} - Reset Fix Active`);
   const confirm = useConfirm()
   const state = useAppStore()
   
@@ -271,14 +270,12 @@ export default function App() {
     updateState({ tags: typeof val === 'function' ? val(tags) : val })
 
   const handleDeleteTag = (tagId: string) => {
-    console.log('App: handleDeleteTag starting for:', tagId)
     const newTags = tags.filter((t) => t.id !== tagId)
     const newPersonnel = personnel.map((p: Person) => ({
       ...p,
       tags: (p.tags || []).filter((tid) => tid !== tagId),
     }))
 
-    console.log('App: Setting new state with tag count:', newTags.length)
     updateState({
       tags: newTags,
       personnel: newPersonnel
@@ -386,8 +383,8 @@ export default function App() {
       a.click()
       setShowSaveModal(false)
       setPassword('')
-    } catch (e: any) {
-      toast.error('Export failed: ' + e.message)
+    } catch (e: unknown) {
+      toast.error('Export failed: ' + (e instanceof Error ? e.message : String(e)))
     }
   }
 
@@ -431,8 +428,8 @@ export default function App() {
         setShowLoadModal(false)
         setPassword('')
         toast.success('Schedule loaded successfully!')
-      } catch (err: any) {
-        toast.error('Import Error: ' + err.message)
+      } catch (err: unknown) {
+        toast.error('Import Error: ' + (err instanceof Error ? err.message : String(err)))
       }
     }
     reader.readAsText(file)

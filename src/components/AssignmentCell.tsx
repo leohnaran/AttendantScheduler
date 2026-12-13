@@ -138,18 +138,18 @@ export default function AssignmentCell({
     })
 
     if (assignedId && !assignedPerson) {
-      const unknownPerson = {
+      const unknownPerson: Person & { qualified: boolean; reason: string | null } = {
         id: assignedId,
         name: 'Unknown (Removed)',
         qualified: false,
         reason: 'Brother not found in roster',
       }
-      return [unknownPerson as any, ...candidates]
+      return [unknownPerson, ...candidates]
     }
 
     if (assignedPerson && !candidates.find((c) => c.id === assignedPerson.id)) {
       // Ensure current assignment is in list even if logic changes
-      return [assignedPerson as any, ...candidates]
+      return [{ ...assignedPerson, qualified: false, reason: null }, ...candidates]
     }
     return candidates
   }, [personnel, pos, shiftId, areas, tags, assignedId, assignedPerson])

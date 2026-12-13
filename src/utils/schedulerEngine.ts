@@ -1,11 +1,12 @@
-import { 
-  Person, 
-  Position, 
-  Area, 
-  Tag, 
-  Shift, 
+import {
+  Person,
+  Position,
+  Area,
+  Tag,
+  Shift,
   RuleOptions,
-  Assignment 
+  Assignment,
+  AssignmentValue,
 } from '../types/models';
 import { 
   getAssignId,
@@ -16,21 +17,23 @@ import {
 } from './helpers';
 
 export const getConflict = (
-  personId: number | string | null, 
-  pos: Position, 
-  shiftId: string, 
-  currentAssignments: Record<string, Assignment | null>,
+  personId: number | string | null,
+  pos: Position,
+  shiftId: string,
+  currentAssignments: Record<string, AssignmentValue>,
   personnelMap: Map<number, Person>,
   shifts: Shift[],
   positions: Position[],
   rules: Partial<RuleOptions> = {},
   areasMap: Map<string, Area>,
-  tags: Tag[] = []
+  tags: Tag[] = [],
+  positionsMap?: Map<string, Position>
 ) => {
   if (!personId) return null
-  const pid = typeof personId === 'string' ? parseInt(personId) : personId as number
+  const pid = typeof personId === 'string' ? parseInt(personId, 10) : personId
   const person = personnelMap.get(pid)
   if (!person) return null
+  const posMap = positionsMap ?? new Map(positions.map((p) => [p.id, p]))
 
   // 1. Double Booking
   const activeAssignments = Object.keys(currentAssignments).filter(
@@ -55,12 +58,12 @@ export const getConflict = (
       shiftId === 'all' || existingShiftId === 'all' || shiftId === existingShiftId
 
     if (overlap) {
-      const otherPos = positions.find((p) => p.id === existingPosId)
+      const otherPos = posMap.get(existingPosId)
       const isReliefOverlap = (shiftId === 'all' && existingShiftId !== 'all') || (shiftId !== 'all' && existingShiftId === 'all');
 
       if (isReliefOverlap && rules.auditoriumRotationMode) {
         const targetRotShiftId = shiftId === 'all' ? existingShiftId : shiftId;
-        const targetAudPos = shiftId === 'all' ? pos : positions.find(p => p.id === existingPosId);
+        const targetAudPos = shiftId === 'all' ? pos : posMap.get(existingPosId);
 
         if (targetAudPos && targetAudPos.type === 'auditorium' && targetAudPos.section) {
           const sameSectionPositions = positions.filter(
@@ -203,9 +206,10 @@ export const executeAutoFill = (
   const personnelMap = new Map(personnel.map(p => [p.id, p]))
   const areasMap = new Map(areas.map(a => [a.id, a]))
   const shiftsMap = new Map(shifts.map(s => [s.id, s]))
+  const positionsMap = new Map(positions.map(p => [p.id, p]))
 
   const workMinutesMap = new Map<number, number>()
-  const workloadStatsMap = new Map<number, { score: number, hasKeymanJob: boolean }>()
+  const workloadStatsMap = new Map<number, { score: number; hasKeymanJob: boolean }>()
 
   Object.keys(newAssignments).forEach((key) => {
     const pid = getAssignId(newAssignments[key])
@@ -224,7 +228,7 @@ export const executeAutoFill = (
       }
       const stats = workloadStatsMap.get(pid)!
       const { posId } = parseAssignmentKey(key, shifts)
-      const pos = positions.find((p) => p.id === posId)
+      const pos = positionsMap.get(posId)
       if (pos) {
         if (pos.type === 'auditorium') stats.score += 0.1
         else stats.score += 1.0
@@ -233,19 +237,25 @@ export const executeAutoFill = (
     }
   })
 
-  const getWorkloadScore = (pid: number, currentAssignments: Record<string, any>, targetPos: Position, _targetShiftId: string, workloadMap: any) => {
+  const getWorkloadScore = (
+    pid: number,
+    currentAssignments: Record<string, AssignmentValue>,
+    targetPos: Position,
+    _targetShiftId: string,
+    workloadMap: Map<number, { score: number; hasKeymanJob: boolean }>
+  ) => {
     let score = 0
     let hasKeymanJob = false
 
-    if (workloadMap && workloadMap.has(pid)) {
-      const stats = workloadMap.get(pid)
-      score = stats.score
-      hasKeymanJob = stats.hasKeymanJob
+    const cachedStats = workloadMap.get(pid)
+    if (cachedStats) {
+      score = cachedStats.score
+      hasKeymanJob = cachedStats.hasKeymanJob
     } else {
       Object.keys(currentAssignments).forEach((key) => {
         if (getAssignId(currentAssignments[key]) === pid) {
           const { posId } = parseAssignmentKey(key, shifts)
-          const pos = positions.find((p) => p.id === posId)
+          const pos = positionsMap.get(posId)
           if (pos) {
             if (pos.type === 'auditorium') score += 0.1
             else score += 1.0
@@ -277,22 +287,22 @@ export const executeAutoFill = (
     return score
   }
 
-  const getRotationalShiftCount = (pid: number, currentAssignments: Record<string, any>) => {
+  const getRotationalShiftCount = (pid: number, currentAssignments: Record<string, AssignmentValue>) => {
     let count = 0
     Object.keys(currentAssignments).forEach((key) => {
       if (getAssignId(currentAssignments[key]) === pid) {
         const { posId } = parseAssignmentKey(key, shifts)
-        const pos = positions.find((p) => p.id === posId)
+        const pos = positionsMap.get(posId)
         if (pos && pos.type !== 'auditorium') count++
       }
     })
     return count
   }
 
-  const isAnchorAvailableForShift = (person: Person, _shiftId: string, currentAssignments: Record<string, any>) => {
+  const isAnchorAvailableForShift = (person: Person, _shiftId: string, currentAssignments: Record<string, AssignmentValue>) => {
     if (rules.anchorLimits === false) return true
-    const isAnchor = Object.keys(currentAssignments).some(k => {
-      const pos = positions.find(p => p.id === k);
+    const isAnchor = Object.keys(currentAssignments).some((k) => {
+      const pos = positionsMap.get(k);
       return pos && pos.type === 'auditorium' && getAssignId(currentAssignments[k]) === person.id;
     });
     if (!isAnchor) return true;
@@ -300,14 +310,14 @@ export const executeAutoFill = (
     return true
   }
 
-  const isOverWorkLimit = (pid: number, _currentAssignments: Record<string, any>, workMap: Map<number, number>) => {
+  const isOverWorkLimit = (pid: number, _currentAssignments: Record<string, AssignmentValue>, workMap: Map<number, number>) => {
     const limit = rules.maxWorkPercent || 50
-    let minutesWorking = workMap.get(pid) || 0;
+    const minutesWorking = workMap.get(pid) || 0;
     const pct = Math.round((minutesWorking / 600) * 100)
     return pct >= limit
   }
 
-  const workedAdjacentShift = (pid: number, shiftId: string, currentAssignments: Record<string, any>) => {
+  const workedAdjacentShift = (pid: number, shiftId: string, currentAssignments: Record<string, AssignmentValue>) => {
     if (rules.avoidConsecutive === false) return false
     const sIdx = shifts.findIndex((s) => s.id === shiftId)
     if (sIdx === -1) return false
@@ -327,7 +337,7 @@ export const executeAutoFill = (
     return false
   }
 
-  const getValidCandidates = (pos: Position, shiftId: string, currentAssignments: Record<string, any>, workMap: Map<number, number>) => {
+  const getValidCandidates = (pos: Position, shiftId: string, currentAssignments: Record<string, AssignmentValue>, workMap: Map<number, number>) => {
     let candidates = getCandidatesForPosition(pos, personnel, areas, tags)
 
     if (rules.auditoriumRotationMode && pos.type === 'rotational') {
@@ -349,7 +359,7 @@ export const executeAutoFill = (
     }
 
     return candidates.filter((p) => {
-      const conflict = getConflict(p.id, pos, shiftId, currentAssignments, personnelMap, shifts, positions, rules, areasMap, tags)
+      const conflict = getConflict(p.id, pos, shiftId, currentAssignments, personnelMap, shifts, positions, rules, areasMap, tags, positionsMap)
       if (conflict && conflict.type === 'error') return false
       if (isOverWorkLimit(p.id, currentAssignments, workMap)) return false
       if (workedAdjacentShift(p.id, shiftId, currentAssignments)) return false

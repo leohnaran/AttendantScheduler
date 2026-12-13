@@ -46,6 +46,14 @@ export interface Assignment {
   isAuto: boolean
 }
 
+export type AssignmentValue =
+  | Assignment
+  | { id: number | string; isAuto?: boolean }
+  | number
+  | string
+  | null
+  | undefined
+
 export interface RuleOptions {
   avoidConsecutive: boolean
   anchorLimits: boolean

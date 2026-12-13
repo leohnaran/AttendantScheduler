@@ -12,9 +12,11 @@ interface PrintViewProps {
 }
 
 interface PrintAssignment {
+  posId: string;
   posName: string;
   time: string;
   shiftId: string;
+  timeNote?: string;
 }
 
 export default function PrintView({
@@ -26,8 +28,23 @@ export default function PrintView({
 }: PrintViewProps) {
   const [displayMode, setDisplayMode] = useState<'slips' | 'table'>('slips'); // 'slips' or 'table'
 
-  const assignmentLookup = useMemo(() => {
+  const { assignmentLookup, auditoriumByPerson, rotationalByPersonShift } = useMemo(() => {
+    const positionsMap = new Map<string, Position>(positions.map((pos) => [pos.id, pos]))
+    const shiftsMap = new Map<string, Shift>(shifts.map((s) => [s.id, s]))
+    const shiftIndexMap = new Map<string, number>(shifts.map((s, idx) => [s.id, idx]))
+    const mirrorsBySource = new Map<string, string[]>()
+
+    positions.forEach((p) => {
+      if (p.mirrorOf) {
+        const existing = mirrorsBySource.get(p.mirrorOf) || []
+        existing.push(p.name)
+        mirrorsBySource.set(p.mirrorOf, existing)
+      }
+    })
+
     const lookup: Record<number, PrintAssignment[]> = {}
+    const audByPerson = new Map<number, Position>()
+    const rotByPersonShift = new Map<number, Map<string, string[]>>()
 
     // Group all assignments by person ID
     Object.keys(assignments).forEach((key) => {
@@ -39,48 +56,68 @@ export default function PrintView({
       if (key.includes('_')) {
         const parts = key.split('_')
         const lastPart = parts[parts.length - 1]
-        if (shifts.find((s) => s.id === lastPart)) {
+        if (shiftsMap.has(lastPart)) {
           shiftId = lastPart
           posId = parts.slice(0, parts.length - 1).join('_')
         }
       }
-      const pos = positions.find((x) => x.id === posId)
-      const shift = shifts.find((s) => s.id === shiftId)
+      const pos = positionsMap.get(posId)
+      const shift = shiftsMap.get(shiftId)
 
       if (pos) {
-        const shiftLabel = shift
-            ? shift.label
-            : language === 'en'
-            ? 'Full Day'
-            : t('grid_all_day', language);
+        if (pos.type === 'auditorium' && shiftId === 'all' && !audByPerson.has(pId)) {
+          audByPerson.set(pId, pos)
+        }
 
-        // Find any positions that MIRROR this one
-        const mirrors = positions.filter(p => p.mirrorOf === pos.id).map(m => m.name);
-        const fullPosName = [pos.name, ...mirrors].join(' + ');
+        const shiftLabel = shift
+          ? shift.label
+          : language === 'en'
+          ? 'Full Day'
+          : t('grid_all_day', language)
+
+        const mirrors = mirrorsBySource.get(pos.id) || []
+        const fullPosName = [pos.name, ...mirrors].join(' + ')
 
         if (!lookup[pId]) {
           lookup[pId] = []
         }
 
         lookup[pId].push({
+          posId: pos.id,
           posName: fullPosName,
           time: shiftLabel,
-          shiftId: shiftId,
+          shiftId,
+          timeNote: pos.timeNote,
         })
+      }
+
+      if (shiftId !== 'all') {
+        let byShift = rotByPersonShift.get(pId)
+        if (!byShift) {
+          byShift = new Map<string, string[]>()
+          rotByPersonShift.set(pId, byShift)
+        }
+        const list = byShift.get(shiftId) || []
+        list.push(pos?.name || 'Unknown')
+        byShift.set(shiftId, list)
       }
     })
 
     // Sort assignments for each person by time/shift index
-    Object.keys(lookup).forEach(pIdStr => {
-      const pId = parseInt(pIdStr);
+    Object.keys(lookup).forEach((pIdStr) => {
+      const pId = parseInt(pIdStr, 10)
       lookup[pId].sort((a, b) => {
-        const aIdx = shifts.findIndex((s) => s.id === a.shiftId)
-        const bIdx = shifts.findIndex((s) => s.id === b.shiftId)
+        const aIdx = shiftIndexMap.get(a.shiftId) ?? -1
+        const bIdx = shiftIndexMap.get(b.shiftId) ?? -1
         return aIdx - bIdx
       })
     })
 
-    return lookup
+    return {
+      assignmentLookup: lookup,
+      auditoriumByPerson: audByPerson,
+      rotationalByPersonShift: rotByPersonShift,
+    }
   }, [assignments, positions, shifts, language])
 
   const getBrotherAssignments = (p: Person) => {
@@ -98,30 +135,23 @@ export default function PrintView({
   }, [personnel, assignmentLookup])
 
   const renderVolunteerTableCell = (p: Person, s: Shift) => {
-    const cellLines: string[] = [];
-    const audPos = positions.find(pos => pos.type === 'auditorium' && getAssignId(assignments[pos.id]) === p.id);
+    const cellLines: string[] = []
+    const audPos = auditoriumByPerson.get(p.id)
+    const rotAssignments = rotationalByPersonShift.get(p.id)?.get(s.id) || []
 
     if (audPos) {
-      const hasOther = Object.keys(assignments).some(k => k.endsWith(`_${s.id}`) && getAssignId(assignments[k]) === p.id);
-      cellLines.push(hasOther ? `Primary: ${audPos.name}` : audPos.name);
+      cellLines.push(rotAssignments.length > 0 ? `Primary: ${audPos.name}` : audPos.name)
     }
-
-    const rotAssignments = Object.keys(assignments)
-      .filter(k => k.endsWith(`_${s.id}`) && getAssignId(assignments[k]) === p.id)
-      .map(k => {
-        const posId = k.replace(`_${s.id}`, '');
-        return positions.find(pos => pos.id === posId)?.name || 'Unknown';
-      });
 
     if (rotAssignments.length > 0) {
       if (audPos) {
-        rotAssignments.forEach(name => cellLines.push(`Additional: ${name} (${s.label})`));
+        rotAssignments.forEach((name) => cellLines.push(`Additional: ${name} (${s.label})`))
       } else {
-        rotAssignments.forEach(name => cellLines.push(`${name} (${s.label})`));
+        rotAssignments.forEach((name) => cellLines.push(`${name} (${s.label})`))
       }
     }
 
-    if (cellLines.length === 0) return <span className="text-gray-300 print:text-gray-200">-</span>;
+    if (cellLines.length === 0) return <span className="text-gray-300 print:text-gray-200">-</span>
 
     return (
       <div className="space-y-0.5">
@@ -131,19 +161,19 @@ export default function PrintView({
           </div>
         ))}
       </div>
-    );
-  };
+    )
+  }
 
   return (
     <div className="glass-panel p-8 rounded-3xl shadow-sm print:shadow-none print:border-none print:bg-white print:p-0">
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style>{`
         @media print {
           @page { size: portrait; margin: 0.5cm; }
           .volunteer-table { width: 100% !important; table-layout: fixed !important; border-collapse: collapse !important; }
           .volunteer-table th, .volunteer-table td { border: 1px solid #000 !important; padding: 2px !important; }
           .volunteer-table th { background-color: #f3f4f6 !important; -webkit-print-color-adjust: exact; }
         }
-      `}} />
+      `}</style>
       
       <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4 print:hidden">
         <div className="flex flex-col">
@@ -207,18 +237,16 @@ export default function PrintView({
                     </tr>
                 </thead>
                 <tbody>
-                    {getBrotherAssignments(p).map((a, idx) => {
-                      const pos = positions.find(x => x.name === a.posName || [x.name, ...positions.filter(p2 => p2.mirrorOf === x.id).map(m => m.name)].join(' + ') === a.posName);
-                      return (
+                    {getBrotherAssignments(p).map((a, idx) => (
                         <tr
                             key={idx}
                             className="border-b border-gray-200 dark:border-slate-600"
                         >
                             <td className="p-1.5 dark:text-gray-200">
                             <div className="font-bold">{a.posName}</div>
-                            {pos?.timeNote && (
+                            {a.timeNote && (
                                 <div className="text-[10px] text-gray-600 font-bold uppercase tracking-tight">
-                                    🕒 {pos.timeNote}
+                                    🕒 {a.timeNote}
                                 </div>
                             )}
                             </td>
@@ -226,8 +254,7 @@ export default function PrintView({
                             {a.time}
                             </td>
                         </tr>
-                      );
-                    })}
+                    ))}
                 </tbody>
                 </table>
                 <div className="mt-2 text-center text-[10px] text-gray-500 italic dark:text-gray-400 print:text-black">

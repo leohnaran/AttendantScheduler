@@ -3,13 +3,13 @@ import { t } from '../../i18n/translations'
 import PersonRow from './PersonRow'
 import { useDroppable } from '@dnd-kit/core'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { Person, Area, Shift, RosterFormData } from '../../types/models'
+import { Person, Area, Shift, Tag, RosterFormData } from '../../types/models'
 
 interface PersonRowBaseProps {
   editingId: number | null;
   formData: RosterFormData;
-  setFormData: React.Dispatch<React.SetStateAction<RosterFormData>> | ((val: any) => void);
-  tags: any[];
+  setFormData: React.Dispatch<React.SetStateAction<RosterFormData>>;
+  tags: Tag[];
   areas: Area[];
   shifts: Shift[];
   personnel: Person[];

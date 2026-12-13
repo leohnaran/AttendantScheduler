@@ -2,10 +2,12 @@
 
 declare const __APP_VERSION__: string;
 
+type PersistedAppData = Partial<import('./store/useAppStore').AppState>;
+
 interface Window {
   electronAPI?: {
-    loadData: () => Promise<{ success: boolean; data?: unknown; error?: string }>;
-    saveData: (data: unknown) => Promise<{ success: boolean; error?: string }>;
+    loadData: () => Promise<{ success: boolean; data?: PersistedAppData; error?: string }>;
+    saveData: (data: PersistedAppData) => Promise<{ success: boolean; error?: string }>;
   };
 }
 

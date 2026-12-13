@@ -7,7 +7,7 @@ interface PersonRowProps {
   p: Person;
   editingId: number | null;
   formData: RosterFormData;
-  setFormData: React.Dispatch<React.SetStateAction<RosterFormData>> | ((val: any) => void);
+  setFormData: React.Dispatch<React.SetStateAction<RosterFormData>>;
   tags: Tag[];
   areas: Area[];
   shifts: Shift[];
@@ -64,7 +64,7 @@ export default function PersonRow({
   const style: React.CSSProperties = {
     ...virtualStyle,
     transform: finalTransform || undefined,
-    zIndex: isDragging ? 50 : (virtualStyle?.zIndex || 'auto') as any,
+    zIndex: isDragging ? 50 : (virtualStyle?.zIndex ?? 'auto'),
     opacity: isDragging ? 0.8 : 1,
     boxShadow: isDragging ? '0 5px 15px rgba(0,0,0,0.1)' : 'none',
   }
@@ -87,7 +87,7 @@ export default function PersonRow({
               type="text"
               value={formData.name}
               onChange={(e) =>
-                (setFormData as any)({
+                setFormData({
                   ...formData,
                   name: e.target.value,
                 })
@@ -100,7 +100,7 @@ export default function PersonRow({
               list="congregation-list"
               value={formData.congregation}
               onChange={(e) =>
-                (setFormData as any)({
+                setFormData({
                   ...formData,
                   congregation: e.target.value,
                 })
@@ -112,7 +112,7 @@ export default function PersonRow({
               <select
                 value={formData.keyManId}
                 onChange={(e) =>
-                  (setFormData as any)({
+                  setFormData({
                     ...formData,
                     keyManId: e.target.value,
                   })
@@ -216,7 +216,7 @@ export default function PersonRow({
           <select
             value={formData.role}
             onChange={(e) =>
-              (setFormData as any)({ ...formData, role: e.target.value })
+              setFormData({ ...formData, role: e.target.value })
             }
             className="border p-1 rounded w-full text-xs dark:bg-slate-700 dark:border-slate-600 dark:text-white"
           >
@@ -298,9 +298,9 @@ export default function PersonRow({
                     }
                     onChange={(e) => {
                       if (e.target.checked) {
-                        (setFormData as any)({ ...formData, unavailable: ['all_day', ...shifts.map(s => s.id)] });
+                        setFormData({ ...formData, unavailable: ['all_day', ...shifts.map(s => s.id)] });
                       } else {
-                        (setFormData as any)({ ...formData, unavailable: [] });
+                        setFormData({ ...formData, unavailable: [] });
                       }
                     }}
                     className="mr-1 w-3 h-3 text-red-600"

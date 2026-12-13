@@ -3,7 +3,7 @@ import toast from 'react-hot-toast'
 import { t } from '../i18n/translations'
 import RulesView from './RulesView'
 import { useConfirm } from '../hooks/useConfirm'
-import { useAppStore, Blueprint } from '../store/useAppStore'
+import { useAppStore, Blueprint, AppState } from '../store/useAppStore'
 import { Area, Shift, Position, RuleOptions } from '../types/models'
 
 interface ConfigViewProps {
@@ -57,7 +57,7 @@ export default function ConfigView({ language }: ConfigViewProps) {
   const setBlueprints = (val: Blueprint[] | ((prev: Blueprint[]) => Blueprint[])) => 
     updateState({ blueprints: typeof val === 'function' ? val(blueprints) : val })
 
-  const onConfigUpdate = (updates: Partial<any>) => updateState(updates)
+  const onConfigUpdate = (updates: Partial<AppState>) => updateState(updates)
   const [activeTab, setActiveTab] = useState('areas')
 
   const handleExportBlueprint = (blueprint: Blueprint) => {
@@ -70,8 +70,8 @@ export default function ConfigView({ language }: ConfigViewProps) {
       a.download = `${blueprint.name.replace(/\s+/g, '_')}.assemblyhall`;
       a.click();
       window.URL.revokeObjectURL(url);
-    } catch (err: any) {
-      toast.error("Export failed: " + err.message);
+    } catch (err: unknown) {
+      toast.error("Export failed: " + (err instanceof Error ? err.message : String(err)));
     }
   }
 
@@ -91,8 +91,8 @@ export default function ConfigView({ language }: ConfigViewProps) {
         blueprint.id = "bp_" + Date.now();
         setBlueprints([...blueprints, blueprint]);
         toast.success(`Blueprint "${blueprint.name}" imported successfully!`);
-      } catch (err: any) {
-        toast.error("Import failed: " + err.message);
+      } catch (err: unknown) {
+        toast.error("Import failed: " + (err instanceof Error ? err.message : String(err)));
       }
     };
     reader.readAsText(file);
