@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { t } from '../i18n/translations'
 import { getAssignId, getHeatColor, getHeatBg } from '../utils/helpers'
 import { Person, Position, Assignment } from '../types/models'
@@ -25,7 +25,7 @@ export default function SearchableSelect({
   placeholder,
   conflictMsg,
   isWarning,
-  isAuto,
+  isAuto: _isAuto,
   getConflict,
   pos,
   shiftId,

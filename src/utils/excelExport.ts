@@ -98,21 +98,6 @@ function setupByPositionSheet(
   });
 }
 
-function setupByVolunteerSheet(
-  sheet: any, 
-  personnel: Person[], 
-  lookup: ExportLookup
-) {
-  const shifts = Array.from(lookup.positionsMap.values()).reduce((acc, p) => {
-      // Small hack to get shifts from lookups if not passed
-      return acc;
-  }, [] as Shift[]); // Actually let's just use the lookup or fix the signature
-  
-  // Refined signature to avoid gettingacc
-  console.log(shifts);
-}
-
-// Rewriting to be simpler and avoid the shift param issues
 function setupByVolunteerSheetFixed(
   sheet: any, 
   personnel: Person[], 

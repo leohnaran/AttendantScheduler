@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useRef } from 'react'
+import { useState, useMemo, useCallback, useRef } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { t } from '../i18n/translations'
 import { getAssignId, getHeatBg, getHeatColor } from '../utils/helpers'
@@ -82,9 +82,9 @@ interface PersonnelSidebarProps {
 
 export default function PersonnelSidebar({
   personnel,
-  shifts,
+  shifts: _shifts,
   assignments,
-  positions,
+  positions: _positions,
   language,
 }: PersonnelSidebarProps) {
   const [search, setSearch] = useState('')

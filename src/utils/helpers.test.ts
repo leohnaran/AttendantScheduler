@@ -4,7 +4,6 @@ import {
   isAutoAssigned, 
   getKeyManName, 
   getLastName, 
-  getHeatColor, 
   parseAssignmentKey,
   checkQualification
 } from './helpers';

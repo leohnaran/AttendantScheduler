@@ -56,7 +56,9 @@ export default function PersonRow({
   let finalTransform = virtualStyle?.transform || ''
   if (transform) {
     const dndTransform = CSS.Translate.toString(transform)
-    finalTransform = finalTransform ? `${finalTransform} ${dndTransform}` : dndTransform
+    if (dndTransform) {
+      finalTransform = finalTransform ? `${finalTransform} ${dndTransform}` : dndTransform
+    }
   }
 
   const style: React.CSSProperties = {

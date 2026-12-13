@@ -1,9 +1,17 @@
+import fs from "node:fs"
 import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import { viteSingleFile } from "vite-plugin-singlefile"
 
+const pkg = JSON.parse(
+	fs.readFileSync(new URL("./package.json", import.meta.url), "utf-8"),
+) as { version: string }
+
 export default defineConfig({
 	base: './',
+	define: {
+		__APP_VERSION__: JSON.stringify(pkg.version),
+	},
 	plugins: [
 		react(),
 		viteSingleFile(),
@@ -18,7 +26,10 @@ export default defineConfig({
 
 				return html
 					.replace('</head>', `${metaTags}\n  </head>`)
-					.replace('<title>Attendant Scheduler v3.6.11</title>', `<title>Attendant Scheduler v3.6.11 (Build: ${timestamp})</title>`);
+					.replace(
+						/<title>Attendant Scheduler[^<]*<\/title>/,
+						`<title>Attendant Scheduler v${pkg.version} (Build: ${timestamp})</title>`,
+					);
 			},
 		},
 	],

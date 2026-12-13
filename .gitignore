@@ -4,6 +4,7 @@ dist/
 .DS_Store
 
 # Logs
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -21,6 +22,9 @@ build_output.log
 
 # Vite
 .vite/
+
+# Build artifacts
+schedule.html
 
 # Electron Build
 release/

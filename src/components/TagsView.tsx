@@ -1,6 +1,5 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { t } from '../i18n/translations'
 import { useConfirm } from '../hooks/useConfirm'
 import { Tag, Person, Shift, Area } from '../types/models'
 
@@ -29,7 +28,7 @@ export default function TagsView({
   shifts,
   areas,
   onDeleteTag,
-  language,
+  language: _language,
 }: TagsViewProps) {
   const confirm = useConfirm()
   const [newTag, setNewTag] = useState<NewTagState>({
@@ -274,17 +273,16 @@ export default function TagsView({
                     {tag.name}
                   </div>
                   <div className="text-xs text-red-600 dark:text-red-400">
-                    {tag.restrictedShifts.length > 0 && (
-                      <span>{tag.restrictedShifts.length} shifts</span>
+                    {(tag.restrictedShifts?.length ?? 0) > 0 && (
+                      <span>{tag.restrictedShifts?.length} shifts</span>
                     )}
-                    {tag.restrictedShifts.length > 0 &&
-                      tag.restrictedAreas &&
-                      tag.restrictedAreas.length > 0 && <span>, </span>}
-                    {tag.restrictedAreas && tag.restrictedAreas.length > 0 && (
-                      <span>{tag.restrictedAreas.length} areas</span>
+                    {(tag.restrictedShifts?.length ?? 0) > 0 &&
+                      (tag.restrictedAreas?.length ?? 0) > 0 && <span>, </span>}
+                    {(tag.restrictedAreas?.length ?? 0) > 0 && (
+                      <span>{tag.restrictedAreas?.length} areas</span>
                     )}
-                    {!tag.restrictedShifts.length &&
-                      (!tag.restrictedAreas || !tag.restrictedAreas.length) && (
+                    {!(tag.restrictedShifts?.length) &&
+                      !(tag.restrictedAreas?.length) && (
                         <span>No restrictions</span>
                       )}
                   </div>
@@ -337,14 +335,14 @@ export default function TagsView({
                     <div className="flex flex-wrap gap-2">
                       <label
                         className={`flex items-center text-xs px-2.5 py-1 rounded-full cursor-pointer transition-all border ${
-                          selectedTag.restrictedShifts.includes('all_day')
+                          (selectedTag.restrictedShifts || []).includes('all_day')
                             ? 'bg-blue-100 border-blue-200 text-blue-700 font-bold dark:bg-blue-900 dark:border-blue-700 dark:text-blue-300'
                             : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50 dark:bg-slate-700 dark:border-slate-600 dark:text-gray-300'
                         }`}
                       >
                         <input
                           type="checkbox"
-                          checked={selectedTag.restrictedShifts.includes('all_day')}
+                          checked={(selectedTag.restrictedShifts || []).includes('all_day')}
                           onChange={() => toggleShiftEdit(selectedTag, 'all_day')}
                           className="mr-1.5"
                         />
@@ -354,14 +352,14 @@ export default function TagsView({
                         <label
                           key={s.id}
                           className={`flex items-center text-xs px-2.5 py-1 rounded-full cursor-pointer transition-all border ${
-                            selectedTag.restrictedShifts.includes(s.id)
+                            (selectedTag.restrictedShifts || []).includes(s.id)
                               ? 'bg-red-100 border-red-200 text-red-700 font-bold dark:bg-red-900/30 dark:border-red-800 dark:text-red-400'
                               : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50 dark:bg-slate-700 dark:border-slate-600 dark:text-gray-300'
                           }`}
                         >
                           <input
                             type="checkbox"
-                            checked={selectedTag.restrictedShifts.includes(s.id)}
+                            checked={(selectedTag.restrictedShifts || []).includes(s.id)}
                             onChange={() => toggleShiftEdit(selectedTag, s.id)}
                             className="mr-1.5"
                           />

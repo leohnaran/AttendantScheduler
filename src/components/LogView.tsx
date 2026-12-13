@@ -1,4 +1,3 @@
-import React from 'react'
 import { t } from '../i18n/translations'
 import { LogEntry } from '../types/models'
 

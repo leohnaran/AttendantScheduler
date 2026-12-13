@@ -233,7 +233,7 @@ export const executeAutoFill = (
     }
   })
 
-  const getWorkloadScore = (pid: number, currentAssignments: Record<string, any>, targetPos: Position, targetShiftId: string, workloadMap: any) => {
+  const getWorkloadScore = (pid: number, currentAssignments: Record<string, any>, targetPos: Position, _targetShiftId: string, workloadMap: any) => {
     let score = 0
     let hasKeymanJob = false
 
@@ -289,7 +289,7 @@ export const executeAutoFill = (
     return count
   }
 
-  const isAnchorAvailableForShift = (person: Person, shiftId: string, currentAssignments: Record<string, any>) => {
+  const isAnchorAvailableForShift = (person: Person, _shiftId: string, currentAssignments: Record<string, any>) => {
     if (rules.anchorLimits === false) return true
     const isAnchor = Object.keys(currentAssignments).some(k => {
       const pos = positions.find(p => p.id === k);
@@ -300,7 +300,7 @@ export const executeAutoFill = (
     return true
   }
 
-  const isOverWorkLimit = (pid: number, currentAssignments: Record<string, any>, workMap: Map<number, number>) => {
+  const isOverWorkLimit = (pid: number, _currentAssignments: Record<string, any>, workMap: Map<number, number>) => {
     const limit = rules.maxWorkPercent || 50
     let minutesWorking = workMap.get(pid) || 0;
     const pct = Math.round((minutesWorking / 600) * 100)

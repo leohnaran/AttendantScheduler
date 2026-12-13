@@ -1,4 +1,3 @@
-import React from 'react'
 import AssignmentCell from './AssignmentCell'
 import { Person, Assignment, Area, Position, Shift, Tag } from '../types/models'
 

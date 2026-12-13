@@ -1,34 +1,52 @@
 /// <reference types="vite/client" />
 
+declare const __APP_VERSION__: string;
+
 interface Window {
   electronAPI?: {
-    loadData: () => Promise<{ success: boolean; data?: any; error?: string }>;
-    saveData: (data: any) => Promise<{ success: boolean; error?: string }>;
+    loadData: () => Promise<{ success: boolean; data?: unknown; error?: string }>;
+    saveData: (data: unknown) => Promise<{ success: boolean; error?: string }>;
   };
 }
 
-declare module "*.js" {
-  const content: any;
-  export default content;
+declare module 'crypto-js' {
+  interface WordArray {
+    toString(encoder?: unknown): string;
+  }
+  interface Encoder {
+    parse(str: string): WordArray;
+  }
+  const CryptoJS: {
+    lib: {
+      WordArray: {
+        random(nBytes: number): WordArray;
+      };
+    };
+    PBKDF2(
+      password: string | WordArray,
+      salt: string | WordArray,
+      cfg?: { keySize?: number; iterations?: number }
+    ): WordArray;
+    AES: {
+      encrypt(
+        message: string | WordArray,
+        key: string | WordArray,
+        cfg?: { iv?: WordArray }
+      ): { toString(): string };
+      decrypt(
+        ciphertext: string,
+        key: string | WordArray,
+        cfg?: { iv?: WordArray }
+      ): { toString(encoder?: unknown): string };
+    };
+    enc: {
+      Utf8: Encoder;
+      Base64: Encoder;
+    };
+  };
+  export default CryptoJS;
 }
 
-declare module "*.jsx" {
-  const content: any;
-  export default content;
+declare module 'file-saver' {
+  export function saveAs(data: Blob | string, filename?: string): void;
 }
-
-declare module "*.json" {
-  const value: any;
-  export default value;
-}
-
-// Ensure specific third-party modules without types are covered
-declare module '@dnd-kit/core';
-declare module '@dnd-kit/sortable';
-declare module '@dnd-kit/utilities';
-declare module 'react-hot-toast';
-declare module 'localforage';
-declare module 'html-to-image';
-declare module 'crypto-js';
-declare module 'exceljs';
-declare module 'file-saver';

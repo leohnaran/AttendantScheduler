@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect } from 'react'
 import CryptoJS from 'crypto-js'
-import toast, { Toaster } from 'react-hot-toast'
+import toast from 'react-hot-toast'
 import { t } from './i18n/translations'
 import { useConfirm } from './hooks/useConfirm'
-import { useAppStore } from './store/useAppStore'
+import { useAppStore, AppState } from './store/useAppStore'
 import localforage from 'localforage'
 
 // Components
@@ -99,7 +99,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, Error
   }
 }
 
-const APP_VERSION = 'v3.6.11'
+const APP_VERSION = `v${__APP_VERSION__}`
 
 export default function App() {
   console.log(`Attendant Scheduler ${APP_VERSION} - Reset Fix Active`);
@@ -191,8 +191,8 @@ export default function App() {
         try {
           console.log("Electron API detected, attempting native file load...");
           const result = await window.electronAPI.loadData();
-          if (result && result.success && result.data) {
-            resetHistory(result.data);
+          if (result && result.success && result.data && typeof result.data === 'object') {
+            resetHistory(result.data as AppState);
             console.log("Restored state from native OS file.");
           }
         } catch (e) {
@@ -317,7 +317,7 @@ export default function App() {
       if (p.id === targetId) {
         return {
           ...p,
-          caps: [...new Set([...p.caps, ...source.caps])],
+          caps: [...new Set([...(p.caps || []), ...(source.caps || [])])],
           tags: [...new Set([...(p.tags || []), ...(source.tags || [])])],
           unavailable: [
             ...new Set([...(p.unavailable || []), ...(source.unavailable || [])]),
@@ -440,7 +440,6 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <Toaster position="top-right" />
       <div className="min-h-screen pb-10 text-gray-800 transition-colors duration-300 dark:text-gray-200">
         {/* Update Notification */}
         {updateAvailable && (

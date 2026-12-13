@@ -1,4 +1,4 @@
-export const TRANSLATIONS = {
+export const TRANSLATIONS: Record<string, Record<string, string>> = {
   en: {
     app_title: 'Circuit Attendant Scheduler',
     nav_schedule: 'Schedule',
@@ -772,6 +772,6 @@ export const TRANSLATIONS = {
   },
 }
 
-export const t = (key, lang = 'en') => {
+export const t = (key: string, lang: string = 'en'): string => {
   return TRANSLATIONS[lang]?.[key] || TRANSLATIONS['en']?.[key] || key
 }

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { t } from '../i18n/translations'
 import { getAssignId, getLastName } from '../utils/helpers'
 import { Person, Assignment, Position, Shift } from '../types/models'
@@ -25,8 +25,6 @@ export default function PrintView({
   language,
 }: PrintViewProps) {
   const [displayMode, setDisplayMode] = useState<'slips' | 'table'>('slips'); // 'slips' or 'table'
-
-  const personnelMap = useMemo(() => new Map<number, Person>(personnel.map(p => [p.id, p])), [personnel]);
 
   const assignmentLookup = useMemo(() => {
     const lookup: Record<number, PrintAssignment[]> = {}

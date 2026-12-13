@@ -13,7 +13,7 @@ import { useAppStore } from '../store/useAppStore'
 import PersonnelSidebar, { DraggablePerson } from './PersonnelSidebar'
 import MobileScheduleView from './MobileScheduleView'
 import AssignmentCell from './AssignmentCell'
-import FindReplacementModal from './FindReplacementModal'
+import FindReplacementModal, { DominoSwapData, ReplacementSlot } from './FindReplacementModal'
 import { executeAutoFill } from '../utils/schedulerEngine'
 import { Person, Assignment, Area, Position, LogEntry } from '../types/models'
 
@@ -46,12 +46,7 @@ export default function ScheduleView({ language }: ScheduleViewProps) {
     targetShiftId: string;
     conflictSourceKeys: string[];
   } | null>(null)
-  const [replacementSlot, setReplacementSlot] = useState<{
-    posId: string;
-    shiftId: string;
-    posName: string;
-    currentPersonId: number | null;
-  } | null>(null)
+  const [replacementSlot, setReplacementSlot] = useState<ReplacementSlot | null>(null)
   const [hoveredMirrorKey, setHoveredMirrorKey] = useState<string | null>(null)
   const [activeDragPersonId, setActiveDragPersonId] = useState<number | null>(null)
 
@@ -147,35 +142,34 @@ export default function ScheduleView({ language }: ScheduleViewProps) {
   }
 
   const handleFindReplacement = (pos: Position, shiftId: string) => {
-    const key = pos.type === 'auditorium' ? pos.id : `${pos.id}_${shiftId}`
-    setReplacementSlot({ 
-      posId: pos.id, 
-      shiftId, 
-      posName: pos.name,
-      currentPersonId: getAssignId(assignments[key])
-    })
+    setReplacementSlot({ pos, shiftId })
   }
 
-  const handleReplacementAssign = async (posId: string, shiftId: string, personId: number, isDominoSwap = false, dominoData: { posId?: string, shiftId?: string, currentPersonId?: number } | null = null) => {
+  const handleReplacementAssign = async (
+    pos: Position,
+    shiftId: string,
+    personId: number,
+    isDominoSwap = false,
+    dominoData: DominoSwapData | null = null,
+  ) => {
     let newAssignments = { ...assignments }
-    const pos = positions.find((p) => p.id === posId)
-    if (!pos) return
 
     const assignmentKey = pos.type === 'auditorium' ? pos.id : `${pos.id}_${shiftId}`
     if (isDominoSwap && dominoData) {
       // 1. Assign Brother B to the new target slot
       newAssignments[assignmentKey] = { id: personId, isAuto: false }
 
-      // 2. Clear Brother B's old slot (the one that triggered the Domino swap)
-      const actualDominoKey = dominoData.posId && dominoData.shiftId ? 
-        (positions.find(p => p.id === dominoData.posId)?.type === 'auditorium' ? dominoData.posId : `${dominoData.posId}_${dominoData.shiftId}`)
-        : null;
-      
-      if (actualDominoKey) {
-        newAssignments[actualDominoKey] = null
-      }
+      // 2. Assign the free replacement to Brother B's vacated slot
+      const actualDominoKey =
+        dominoData.pos.type === 'auditorium'
+          ? dominoData.pos.id
+          : `${dominoData.pos.id}_${dominoData.shiftId}`
 
-      toast.success(`${personnelMap.get(personId)?.name} swapped with ${personnelMap.get(dominoData.currentPersonId)?.name}`)
+      newAssignments[actualDominoKey] = { id: dominoData.replacementId, isAuto: false }
+
+      toast.success(
+        `${personnelMap.get(personId)?.name || 'Brother'} moved to ${pos.name}; ${dominoData.replacementName} assigned to ${dominoData.pos.name}`,
+      )
     } else {
       const conflictingPos = getConflict(personId, pos, shiftId, assignments)
       if (conflictingPos) {
@@ -191,18 +185,15 @@ export default function ScheduleView({ language }: ScheduleViewProps) {
     if (resolvingAbsences && resolveQueue.length > 0) {
       const remainingQueue = resolveQueue.filter((slot: { pos: Position, shiftId: string }) => {
         // Remove the slot we just filled
-        return !(slot.pos.id === posId && slot.shiftId === shiftId)
+        return !(slot.pos.id === pos.id && slot.shiftId === shiftId)
       })
 
       if (remainingQueue.length > 0) {
         setResolveQueue(remainingQueue)
         const next = remainingQueue[0]
-        const nextKey = next.pos.type === 'auditorium' ? next.pos.id : `${next.pos.id}_${next.shiftId}`
         setReplacementSlot({
-          posId: next.pos.id,
+          pos: next.pos,
           shiftId: next.shiftId,
-          posName: next.pos.name,
-          currentPersonId: getAssignId(assignments[nextKey])
         })
       } else {
         setResolvingAbsences(false)
@@ -413,7 +404,8 @@ export default function ScheduleView({ language }: ScheduleViewProps) {
     return conflicts.filter(c => c.type === 'error')
   }
 
-  const getConflict = (personId: number, pos: Position, shiftId: string, currentAssignments: Record<string, Assignment | null>) => {
+  const getConflict = (personId: number | null, pos: Position, shiftId: string, currentAssignments: Record<string, Assignment | null>) => {
+    if (personId === null) return null
     const list = getAllConflicts(personId, pos, shiftId, currentAssignments)
     return list.length > 0 ? list[0] : null
   }
@@ -598,12 +590,9 @@ export default function ScheduleView({ language }: ScheduleViewProps) {
                   setResolvingAbsences(true)
                   setResolveQueue([...orphanedSlots])
                   const first = orphanedSlots[0]
-                  const key = first.pos.type === 'auditorium' ? first.pos.id : `${first.pos.id}_${first.shiftId}`
                   setReplacementSlot({
-                    posId: first.pos.id,
+                    pos: first.pos,
                     shiftId: first.shiftId,
-                    posName: first.pos.name,
-                    currentPersonId: getAssignId(assignments[key])
                   })
                 }}
                 className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2 rounded-full font-bold shadow-lg shadow-orange-200 transition-all active:scale-95 flex items-center gap-2 dark:shadow-none animate-pulse"
@@ -648,7 +637,6 @@ export default function ScheduleView({ language }: ScheduleViewProps) {
                         areas,
                         positions,
                         shifts,
-                        language,
                       });
                       setShowPrintMenu(false);
                     }}
@@ -717,7 +705,7 @@ export default function ScheduleView({ language }: ScheduleViewProps) {
                 <p className="text-sm text-blue-700 dark:text-blue-400">
                   {t('ready_to_schedule_desc', language).replace(
                     '{count}',
-                    personnel.length,
+                    String(personnel.length),
                   )}
                 </p>
               </div>
